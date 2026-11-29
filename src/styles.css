@@ -1915,8 +1915,30 @@
 }
 
 .form-success {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
   color: var(--brand-white);
   font-size: 12px;
+}
+
+.form-success p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.form-success-whatsapp {
+  color: var(--brand-orange);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.form-success-whatsapp:hover {
+  color: color-mix(in oklab, var(--brand-orange) 78%, var(--brand-white));
 }
 
 .form-success svg {

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, LoaderCircle } from "lucide-react";
+import { CheckCircle2, LoaderCircle, MessageCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { contactSubmissionSchema, industryOptions, solutionOptions, type ContactSubmission } from "@/lib/contact-schema";
 import { submitContactSubmission } from "@/lib/contact.functions";
+import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp";
 
 const emptyValues: ContactSubmission = {
   fullName: "",
@@ -36,6 +37,13 @@ export function EnquiryForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [whatsappUrl, setWhatsappUrl] = useState("");
+
+  useEffect(() => {
+    if (!whatsappUrl) return;
+    // Popup blockers can reject an async open, so the visible link below is the fallback.
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+  }, [whatsappUrl]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -58,6 +66,7 @@ export function EnquiryForm() {
     event.preventDefault();
     setSuccess(false);
     setSubmitError("");
+    setWhatsappUrl("");
 
     const parsed = contactSubmissionSchema.safeParse(values);
     if (!parsed.success) {
@@ -77,7 +86,9 @@ export function EnquiryForm() {
     try {
       const response = await submitEnquiry({ data: parsed.data });
       if (!response.success) throw new Error("Enquiry submission failed.");
+      const enquiryUrl = buildWhatsAppEnquiryUrl(parsed.data);
       setValues(emptyValues);
+      setWhatsappUrl(enquiryUrl);
       setSuccess(true);
     } catch {
       setSubmitError("We couldn't save your enquiry right now. Please try again.");
@@ -143,7 +154,25 @@ export function EnquiryForm() {
       </div>
 
       {submitError ? <p className="form-error" role="alert">{submitError}</p> : null}
-      {success ? <p className="form-success" role="status"><CheckCircle2 aria-hidden="true" /> Thank you. Your enquiry has been received.</p> : null}
+      {success ? (
+        <div className="form-success" role="status">
+          <p className="form-success-main">
+            <CheckCircle2 aria-hidden="true" /> Thank you. Your enquiry has been received.
+          </p>
+          <p>
+            <MessageCircle aria-hidden="true" />
+            <a
+              className="form-success-whatsapp"
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Send it to us on WhatsApp
+              <span aria-hidden="true"> ↗</span>
+            </a>
+          </p>
+        </div>
+      ) : null}
 
       <div className="form-submit-row">
         <Button type="submit" size="lg" className="button-primary form-submit" disabled={isSubmitting}>
