@@ -41,8 +41,9 @@ export function EnquiryForm() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const sol = params.get("solution") || params.get("interestedSolution");
-      if (sol && (solutionOptions as readonly string[]).includes(sol)) {
-        setValues((cur) => ({ ...cur, interestedSolution: sol }));
+      const parsedSolution = contactSubmissionSchema.shape.interestedSolution.safeParse(sol);
+      if (parsedSolution.success) {
+        setValues((cur) => ({ ...cur, interestedSolution: parsedSolution.data }));
       }
     }
   }, []);
