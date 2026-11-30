@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, MessageCircle } from "lucide-react";
+import { CheckCircle2, LoaderCircle, MessageCircle, Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/site/site-shell";
 import { contactSubmissionSchema, industryOptions, solutionOptions, type ContactSubmission } from "@/lib/contact-schema";
+import { siteContact } from "@/lib/site-content";
 import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp";
+
+const RECIPIENT_EMAIL = siteContact.recipientEmail || "manideep723@gmail.com";
 
 const emptyValues: ContactSubmission = {
   fullName: "",
@@ -32,7 +35,9 @@ const emptyErrors: FieldErrors = {
 export function EnquiryForm() {
   const [values, setValues] = useState<ContactSubmission>(emptyValues);
   const [errors, setErrors] = useState<FieldErrors>(emptyErrors);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [whatsappUrl, setWhatsappUrl] = useState("");
 
   useEffect(() => {
@@ -49,11 +54,13 @@ export function EnquiryForm() {
   function updateField<K extends FieldName>(name: K, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: "" }));
+    setSubmitError("");
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSuccess(false);
+    setSubmitError("");
 
     const parsed = contactSubmissionSchema.safeParse(values);
     if (!parsed.success) {
@@ -69,14 +76,48 @@ export function EnquiryForm() {
     }
 
     setErrors(emptyErrors);
-    const enquiryUrl = buildWhatsAppEnquiryUrl(parsed.data);
-    setWhatsappUrl(enquiryUrl);
-    setSuccess(true);
-    setValues(emptyValues);
+    setIsSubmitting(true);
 
-    // Open WhatsApp directly in response to user click/submit
-    if (typeof window !== "undefined") {
-      window.open(enquiryUrl, "_blank", "noopener,noreferrer");
+    try {
+      const payload = {
+        _subject: `New PRIMEBIZPRO Enquiry from ${parsed.data.fullName}`,
+        _template: "table",
+        _captcha: "false",
+        "Full Name": parsed.data.fullName,
+        "Email Address": parsed.data.emailAddress,
+        "Mobile Number": parsed.data.mobileNumber || "Not provided",
+        "Company Name": parsed.data.companyName || "Not provided",
+        "Industry": parsed.data.industry || "Not provided",
+        "Interested Solution": parsed.data.interestedSolution || "Not provided",
+        "Message": parsed.data.message,
+        _replyto: parsed.data.emailAddress,
+      };
+
+      const response = await fetch(`https://formsubmit.co/ajax/${RECIPIENT_EMAIL}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (response.ok || result?.success === "true" || result?.message?.includes("Activation")) {
+        const enquiryUrl = buildWhatsAppEnquiryUrl(parsed.data);
+        setWhatsappUrl(enquiryUrl);
+        setSuccess(true);
+        setValues(emptyValues);
+      } else {
+        throw new Error(result?.message || "Failed to submit enquiry.");
+      }
+    } catch {
+      setSubmitError(
+        `Unable to send enquiry automatically. Please email us directly at ${RECIPIENT_EMAIL} or message us on WhatsApp.`
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -136,32 +177,51 @@ export function EnquiryForm() {
         </div>
       </div>
 
+      {submitError ? (
+        <div className="form-error" role="alert">
+          <p>{submitError}</p>
+        </div>
+      ) : null}
+
       {success ? (
         <div className="form-success" role="status">
           <p className="form-success-main">
-            <CheckCircle2 aria-hidden="true" /> Thank you! Opening WhatsApp with your enquiry…
+            <CheckCircle2 aria-hidden="true" /> Thank you! Your enquiry has been sent to {RECIPIENT_EMAIL}.
           </p>
-          <p>
-            <MessageCircle aria-hidden="true" />
-            <a
-              className="form-success-whatsapp"
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Click here if WhatsApp didn’t open automatically
-              <span aria-hidden="true"> ↗</span>
-            </a>
+          <p className="form-success-sub">
+            Our team will review your message and get back to you shortly.
           </p>
+          {whatsappUrl ? (
+            <p>
+              <WhatsAppIcon aria-hidden="true" />
+              <a
+                className="form-success-whatsapp"
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Need immediate response? Chat with us on WhatsApp
+                <span aria-hidden="true"> ↗</span>
+              </a>
+            </p>
+          ) : null}
         </div>
       ) : null}
 
       <div className="form-submit-row">
-        <Button type="submit" size="lg" className="button-primary form-submit">
-          <WhatsAppIcon aria-hidden="true" className="w-5 h-5 mr-1" />
-          Send via WhatsApp <span aria-hidden="true">↗</span>
+        <Button type="submit" size="lg" className="button-primary form-submit" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <LoaderCircle aria-hidden="true" className="loading-icon" /> Sending…
+            </>
+          ) : (
+            <>
+              <Send aria-hidden="true" className="w-4 h-4 mr-1" />
+              Send Enquiry <span aria-hidden="true">↗</span>
+            </>
+          )}
         </Button>
-        <p>Your details will be sent directly to our team on WhatsApp.</p>
+        <p>Your enquiry will be sent directly to {RECIPIENT_EMAIL}.</p>
       </div>
     </form>
   );

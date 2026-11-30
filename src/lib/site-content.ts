@@ -41,6 +41,7 @@ export const siteTagline = "Connected Business. Intelligent Operations. Sustaina
 
 export const siteContact = {
   email: "Info@primebizpro.in",
+  recipientEmail: "manideep723@gmail.com",
   phone: "+91 9989120202",
   phoneRaw: "9989120202",
   whatsappUrl: "https://wa.me/919989120202",
