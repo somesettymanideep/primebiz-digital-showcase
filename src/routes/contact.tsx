@@ -98,7 +98,7 @@ function ContactPage() {
                 </a>
               </Button>
             </div>
-            <p className="contact-privacy-note"><ArrowRight aria-hidden="true" /> Enquiry details are stored securely so the PRIMEBIZPRO team can review them.</p>
+            <p className="contact-privacy-note"><ArrowRight aria-hidden="true" /> Enquiries are sent directly to our team via WhatsApp for prompt response.</p>
           </div>
 
           <Reveal className="enquiry-form-wrap">

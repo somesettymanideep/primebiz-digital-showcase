@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, LoaderCircle, MessageCircle } from "lucide-react";
+import { CheckCircle2, MessageCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { WhatsAppIcon } from "@/components/site/site-shell";
 import { contactSubmissionSchema, industryOptions, solutionOptions, type ContactSubmission } from "@/lib/contact-schema";
-import { submitContactSubmission } from "@/lib/contact.functions";
 import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp";
 
 const emptyValues: ContactSubmission = {
@@ -31,19 +30,10 @@ const emptyErrors: FieldErrors = {
 };
 
 export function EnquiryForm() {
-  const submitEnquiry = useServerFn(submitContactSubmission);
   const [values, setValues] = useState<ContactSubmission>(emptyValues);
   const [errors, setErrors] = useState<FieldErrors>(emptyErrors);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [submitError, setSubmitError] = useState("");
   const [whatsappUrl, setWhatsappUrl] = useState("");
-
-  useEffect(() => {
-    if (!whatsappUrl) return;
-    // Popup blockers can reject an async open, so the visible link below is the fallback.
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-  }, [whatsappUrl]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -59,14 +49,11 @@ export function EnquiryForm() {
   function updateField<K extends FieldName>(name: K, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: "" }));
-    setSubmitError("");
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSuccess(false);
-    setSubmitError("");
-    setWhatsappUrl("");
 
     const parsed = contactSubmissionSchema.safeParse(values);
     if (!parsed.success) {
@@ -82,18 +69,14 @@ export function EnquiryForm() {
     }
 
     setErrors(emptyErrors);
-    setIsSubmitting(true);
-    try {
-      const response = await submitEnquiry({ data: parsed.data });
-      if (!response.success) throw new Error("Enquiry submission failed.");
-      const enquiryUrl = buildWhatsAppEnquiryUrl(parsed.data);
-      setValues(emptyValues);
-      setWhatsappUrl(enquiryUrl);
-      setSuccess(true);
-    } catch {
-      setSubmitError("We couldn't save your enquiry right now. Please try again.");
-    } finally {
-      setIsSubmitting(false);
+    const enquiryUrl = buildWhatsAppEnquiryUrl(parsed.data);
+    setWhatsappUrl(enquiryUrl);
+    setSuccess(true);
+    setValues(emptyValues);
+
+    // Open WhatsApp directly in response to user click/submit
+    if (typeof window !== "undefined") {
+      window.open(enquiryUrl, "_blank", "noopener,noreferrer");
     }
   }
 
@@ -153,11 +136,10 @@ export function EnquiryForm() {
         </div>
       </div>
 
-      {submitError ? <p className="form-error" role="alert">{submitError}</p> : null}
       {success ? (
         <div className="form-success" role="status">
           <p className="form-success-main">
-            <CheckCircle2 aria-hidden="true" /> Thank you. Your enquiry has been received.
+            <CheckCircle2 aria-hidden="true" /> Thank you! Opening WhatsApp with your enquiry…
           </p>
           <p>
             <MessageCircle aria-hidden="true" />
@@ -167,7 +149,7 @@ export function EnquiryForm() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Send it to us on WhatsApp
+              Click here if WhatsApp didn’t open automatically
               <span aria-hidden="true"> ↗</span>
             </a>
           </p>
@@ -175,10 +157,11 @@ export function EnquiryForm() {
       ) : null}
 
       <div className="form-submit-row">
-        <Button type="submit" size="lg" className="button-primary form-submit" disabled={isSubmitting}>
-          {isSubmitting ? <><LoaderCircle aria-hidden="true" className="loading-icon" /> Sending…</> : <>Send Enquiry <span aria-hidden="true">↗</span></>}
+        <Button type="submit" size="lg" className="button-primary form-submit">
+          <WhatsAppIcon aria-hidden="true" className="w-5 h-5 mr-1" />
+          Send via WhatsApp <span aria-hidden="true">↗</span>
         </Button>
-        <p>Your details will be used to respond to this enquiry.</p>
+        <p>Your details will be sent directly to our team on WhatsApp.</p>
       </div>
     </form>
   );
