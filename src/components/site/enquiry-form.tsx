@@ -7,7 +7,7 @@ import { contactSubmissionSchema, industryOptions, solutionOptions, type Contact
 import { siteContact } from "@/lib/site-content";
 import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp";
 
-const RECIPIENT_EMAIL = siteContact.recipientEmail || "manideep723@gmail.com";
+const RECIPIENT_EMAIL = siteContact.recipientEmail || "info@primebizpro.in";
 
 const emptyValues: ContactSubmission = {
   fullName: "",
